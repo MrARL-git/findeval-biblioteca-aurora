@@ -1,0 +1,3 @@
+# Cron instalado por el técnico de la biblioteca en /etc/cron.d/aurora-informe
+# Ejecuta el informe de préstamos vencidos cada 30 minutos
+*/30 * * * * root /usr/bin/python3 /opt/aurora/scripts/informe_prestamos.py >> /var/log/aurora-informe.log 2>&1
