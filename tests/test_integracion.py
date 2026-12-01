@@ -19,6 +19,25 @@ def _api_viva(base):
         return False
 
 
+def _limpia_contador_reset():
+    """Si el entorno da AURORA_REDIS_URL, reinicia el top de peticiones
+    para que el test de límite pueda exigir sus 3 + 1 limpios."""
+    url = os.environ.get("AURORA_REDIS_URL")
+    if not url:
+        return
+    try:
+        import redis
+
+        redis.Redis.from_url(url, decode_responses=True).delete(
+            "reset:intentos:auxiliar@aurora.madrid"
+        )
+    except Exception:
+        pass
+
+
+_limpa_contador_reset = _limpia_contador_reset
+_limpa_contador_reset()
+
 pytestmark = pytest.mark.skipif(not _api_viva(BASE), reason="API no disponible en " + BASE)
 
 PASS_ADMIN = os.environ.get("AURORA_TEST_PASS", "Biblio2025!")

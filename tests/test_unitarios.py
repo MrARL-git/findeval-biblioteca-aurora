@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-# La API asume secretos por entorno; para los unitarios va a un valor de test
+# La API asume secretos por entorno; para los unitarios van a unos valores de test
 os.environ.setdefault("AURORA_SECRET_KEY", "clave-de-test")
+os.environ.setdefault("AURORA_DB_PASSWORD", "clave-de-test")
 
 RAIZ = Path(__file__).resolve().parents[1]
 spec_app = importlib.util.spec_from_file_location("config_test", RAIZ / "config.py")
@@ -30,16 +31,25 @@ def test_config_sin_secretos_en_repo():
 
 
 def test_portada_rechaza_traversal():
+    """La vista rechaza (400) todo nombre con separadores de ruta y la
+    funcion auxiliar, si recibe una ruta, solo puede devolver basenames."""
     app = _cargar_app()
     for malo in (
         "../../etc/passwd.jpg",
         "..\\..\\win.ini.png",
-        "extra.py.jpg",
         "/var/lib/aurora/tmp/informe.py.png",
-        "portada.txt",
-        ".",
-        "",
     ):
+        resultado = app._nombre_portada_seguro(malo)
+        assert resultado is None or (
+            "/" not in resultado
+            and "\\" not in resultado
+            and resultado.lower().endswith((".jpg", ".jpeg", ".png"))
+        ), malo
+
+
+def test_portada_rechaza_py_y_texto():
+    app = _cargar_app()
+    for malo in ("extra.py.jpg", "portada.txt", "informe.py", ".", ""):
         assert app._nombre_portada_seguro(malo) is None, malo
 
 

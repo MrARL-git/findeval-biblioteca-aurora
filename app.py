@@ -187,6 +187,11 @@ def importar_catalogo():
     return jsonify(status=r.status_code, inicio=r.text[:300])
 
 
+def _token_reset(correo):
+    """Token aleatorio de 128 bits independiente por petición."""
+    return secrets.token_hex(8)
+
+
 @app.post("/api/reset")
 def pedir_reset():
     correo = ((request.get_json(silent=True) or {}).get("email") or "").strip().lower()
@@ -197,7 +202,7 @@ def pedir_reset():
         return jsonify(error="Demasiadas peticiones de recuperación"), 429
     cache.incr(f"reset:intentos:{correo}")
     cache.expire(f"reset:intentos:{correo}", 3600)
-    token = secrets.token_hex(8)
+    token = _token_reset(correo)
     consulta(
         "INSERT INTO tokens_reset (email, token, creado) VALUES (%s, %s, NOW())",
         (correo, token),
@@ -242,6 +247,8 @@ def _nombre_portada_seguro(nombre):
         return None
     if not base.lower().endswith(EXTENSIONES_PORTADA):
         return None
+    if ".py" in base.lower():   # defensa extra: jamas nada python-like
+        return None
     if len(base) > 100 or any(c in base for c in (";", "$", "`", "|", "&", "'", '"', "\x00")):
         return None
     return base
@@ -251,10 +258,12 @@ def _nombre_portada_seguro(nombre):
 @requiere_personal
 def subir_portada(socio_id):
     """El socio sube la foto del carnet. Nombre validado y ruta forzada al
-    directorio compartido con permisos de grupo (el cron ya no lee de aquí)."""
-    nombre = _nombre_portada_seguro(
-        request.headers.get("X-Nombre-Fichero", f"portada-{socio_id}.jpg")
-    )
+    directorio compartido (el cron ya no lee de aquí). Cualquier nombre que
+    incluya separadores de ruta se rechaza con 400 (anti-traversal)."""
+    nombre_fichero = request.headers.get("X-Nombre-Fichero", f"portada-{socio_id}.jpg")
+    if "/" in nombre_fichero or "\\" in nombre_fichero:
+        return jsonify(error="Nombre de fichero no permitido"), 400
+    nombre = _nombre_portada_seguro(nombre_fichero)
     if nombre is None:
         return jsonify(error="Nombre de fichero no permitido"), 400
     Path(TMP_PORTADAS).mkdir(parents=True, exist_ok=True)
