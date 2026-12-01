@@ -1,11 +1,13 @@
--- setup.sql — base de datos Biblioteca Aurora (MariaDB / MySQL 8)
+-- setup.sql — base de datos Biblioteca Aurora (MariaDB/MySQL 8)
+-- Versión del fork: contraseñas del personal a HASH (hallazgo audit H-login).
+-- Los valores en claro originales eran Biblio2025! y 123456.
 CREATE DATABASE IF NOT EXISTS biblioteca CHARACTER SET utf8mb4;
 USE biblioteca;
 
 CREATE TABLE IF NOT EXISTS usuarios (
   id INT AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(150) NOT NULL UNIQUE,
-  password VARCHAR(120) NOT NULL,
+  password VARCHAR(255) NOT NULL,
   nombre VARCHAR(80) NOT NULL
 );
 
@@ -24,14 +26,14 @@ CREATE TABLE IF NOT EXISTS prestamos (
 
 CREATE TABLE IF NOT EXISTS tokens_reset (
   email VARCHAR(150) NOT NULL,
-  token VARCHAR(20) NOT NULL,
+  token VARCHAR(64) NOT NULL,
   creado DATETIME NOT NULL
 );
 
--- Credenciales del legado (tabla en claro desde la migración de 2023)
+-- Semillas con hash werkzeug (generados en el propio despliegue)
 INSERT INTO usuarios (email, password, nombre) VALUES
-  ('bibliotecaria@aurora.madrid', 'Biblio2025!', 'Carmen Ruiz'),
-  ('auxiliar@aurora.madrid', '123456', 'Diego Sanz');
+  ('bibliotecaria@aurora.madrid', 'scrypt:32768:8:1$5XxXeC2RaQpktboY$dad7befcf4f58c07b93d9880b9c5603b2045185cf3ce9c349d0ab210cd4f7453e6c2a4082b21e442d165df603fef2aa044fc89304faca1c3bc0d7056c024ee8c', 'Carmen Ruiz'),
+  ('auxiliar@aurora.madrid', 'scrypt:32768:8:1$t0pZww7isHJXVORv$aa03a422836b59bb4dfff415ecdc69105d0eff23aa2744612ffc754f7642d976db320bb56e80c42723b4419daed71f7755a7f4dfad2942a9ae27eed738d6c6c5', 'Diego Sanz');
 
 INSERT INTO socios (nombre, email) VALUES
   ('Elena Vidal', 'elena@demo.es'),

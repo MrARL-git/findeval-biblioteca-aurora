@@ -1,0 +1,18 @@
+[Unit]
+Description=Biblioteca Aurora API (gunicorn)
+After=network.target
+
+[Service]
+Type=notify
+User=aurora-api
+Group=aurora-api
+WorkingDirectory=/opt/aurora
+EnvironmentFile=/etc/aurora/aurora.env
+ExecStart=/opt/aurora/venv/bin/gunicorn -w 2 -b 127.0.0.1:5000 app:app
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

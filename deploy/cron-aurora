@@ -1,3 +1,4 @@
-# Cron instalado por el técnico de la biblioteca en /etc/cron.d/aurora-informe
-# Ejecuta el informe de préstamos vencidos cada 30 minutos
-*/30 * * * * root /usr/bin/python3 /opt/aurora/scripts/informe_prestamos.py >> /var/log/aurora-informe.log 2>&1
+# Cron remediado (/etc/cron.d/aurora-informe): usuario dedicado aurora-cron
+# (NO root) y salida propia. El técnico lo dejaba ejecutándose como root y
+# el script hacía exec() de un fichero de la carpeta compartida (ver informe).
+*/30 * * * * aurora-cron /usr/bin/python3 /opt/aurora/scripts/informe_prestamos.py >> /var/log/aurora-informe.log 2>&1
