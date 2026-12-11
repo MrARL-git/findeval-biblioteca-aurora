@@ -48,18 +48,31 @@ scp deploy/flags/prov_flags_vuln.sh root@127.0.0.1 -p 2234:/tmp/ && ssh -p 2234 
 
 ```bash
 # F1 — pickle RCE (attacker = host, vía NAT 5001/6379)
-python3 caza_f1.py          # SET prefs:caza@flag.local = pickle malicioso + GET
-# F2 — desde consola (en el lab, con las credenciales en claro del config.py original)
-ssh -p 2234 vagrant@127.0.0.1 'mysql -uaurora -pAurora2025! biblioteca -N -e "SELECT email FROM usuarios WHERE email LIKE \"FLAG{%\";"'
-# F2 en producción — solo gestión
-ssh -p 2233 vagrant@127.0.0.1 'sudo mysql -N -e "SELECT email FROM biblioteca.usuarios WHERE email LIKE \"FLAG{%\";"'
-# F3 — solo gestión
-ssh -p 2233 vagrant@127.0.0.1 'cat /opt/gestion/flag3.txt'
+python3 caza_f1.py          # SET prefs:caza@flag.local = pickle malicioso + GET /api/preferencias
+# F2 — en el lab, con las credenciales en claro del config.py original (A-08, TCP por -h127.0.0.1)
+ssh -p 2234 vagrant@127.0.0.1 "mysql -h127.0.0.1 -uaurora -pAurora2025! biblioteca -N -e \"SELECT id,email FROM usuarios WHERE email LIKE 'FLAG{%';\""
+# F2 en producción — solo consola de gestión
+ssh -p 2233 vagrant@127.0.0.1 'sudo mysql -N -e "SELECT id,email FROM biblioteca.usuarios WHERE email LIKE \"FLAG{%\";"'
+# F3 — solo canal de gestión (sin sudo: Permission denied, capa extra de verificación)
+ssh -p 2233 vagrant@127.0.0.1 'cat /opt/gestion/flag3.txt'          # -> denied
+ssh -p 2233 vagrant@127.0.0.1 'sudo cat /opt/gestion/flag3.txt'     # -> FLAG{flag_zona_gestion}
 ```
 
 Negativos que también se demuestran (no es fallar, es el punto):
 
 - desde el host, contra la producción: `curl http://127.0.0.1:8080/api/preferencias/caza@flag.local` → 401;
-  `curl http://127.0.0.1:8080/…/usuarios` → 404 (no existe esa vía).
-- contra los 3306/6379 de producción desde el host: conexión denegada
-  (UFW default deny; solo 80 público y 22 de gestión).
+  `curl http://127.0.0.1:8080/api/usuarios` → 404 (no existe esa vía);
+  mismo pickle que cazó F1 contra producción: `POST /api/preferencias` sin token → 401 (middleware).
+- contra los 3306/6379 de producción: 3306 y 6379 solo en 127.0.0.1 (`ss -tlnp`) y
+  Redis exige AUTH (`redis-cli ping` → NOAUTH) — el mismo Redis que dio PONG en el lab.
+- `cat /opt/gestion/flag3.txt` sin sudo → Permission denied (directorio 750 root; la zona exige root).
+
+## Reglas NAT por VM (lección del pf compartido)
+
+- **producción** (`ubuntu-24.04-…3311`): SOLO `sshtest` 127.0.0.1:2233→22 y `webapp` 127.0.0.1:8080→80.
+- **lab vulnerable** (`aurora-lab-vuln`): SOLO `vulnssh` 127.0.0.1:2234→22, `vulnweb` 5001→5000,
+  `vulnredis` 6379→6379.
+- Al clonar, el clon hereda los pf con los MISMO host-ports: si ambas VMs arrancan, el
+  que arranca después roba el puerto (las evidencias «de producción» salían del lab).
+  Reparo en vivo con `controlvm <vm> natpf1 delete <regla>` y `controlvm <vm> natpf1
+  "<regla>,tcp,…"` — ojo: `controlvm natpf1` NO lleva verbo `add` (ese es de `modifyvm`).

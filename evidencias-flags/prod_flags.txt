@@ -1,0 +1,30 @@
+== contexto Verdadero-PRODUCCION (hostname/ufw/ss)
+vagrant
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    10.0.2.2                   # gestion NAT
+[ 2] 80/tcp                     ALLOW IN    Anywhere                   # web publica
+[ 3] Anywhere                   ALLOW OUT   Anywhere on eth0           (out) # salida NAT updates/dns
+== F2 en produccion (solo consola de gestion)
+3	FLAG{flag_bd_interna}@flag.interna
+== F3 SIN sudo (esperado: denegado)
+cat: /opt/gestion/flag3.txt: Permission denied
+== F3 con sudo (canal de gestion)
+FLAG{flag_zona_gestion}
+== redis prod sin password (esperado NOAUTH)
+NOAUTH Authentication required.
+
+== puertos
+LISTEN 0      80         127.0.0.1:3306      0.0.0.0:*    users:(("mariadbd",pid=1113,fd=28))                                                    
+LISTEN 0      511        127.0.0.1:6379      0.0.0.0:*    users:(("redis-server",pid=859,fd=6))                                                  
+LISTEN 0      2048       127.0.0.1:5000      0.0.0.0:*    users:(("gunicorn",pid=1059,fd=3),("gunicorn",pid=1028,fd=3),("gunicorn",pid=850,fd=3))
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=918,fd=5),("nginx",pid=917,fd=5),("nginx",pid=915,fd=5))           
+== negativos HTTP desde el host (web publica sin token)
+POST /api/preferencias sin token -> 401
+GET /api/usuarios (no existe) -> 404
+GET /api/preferencias/caza@flag.local sin token -> 401
+== suite pytest en prod
+...............                                                          [100%]
+15 passed in 1.36s

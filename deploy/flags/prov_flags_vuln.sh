@@ -36,14 +36,18 @@ ufw --force enable >/dev/null
 
 # ---- 4) BD original (semillas en claro del material) + fila F2 ----------------
 systemctl restart mariadb
-sleep 3
+for i in $(seq 1 20); do mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+mysqladmin ping >/dev/null 2>&1 || { echo "mariadb no responde"; exit 1; }
 mysql -e 'DROP DATABASE IF EXISTS biblioteca;'
 mysql < "$LAB/setup.sql"
+# El usuario de la API lo creó el entorno del técnico (credenciales del config.py original)
+mysql -e "DROP USER IF EXISTS 'aurora'@'127.0.0.1'; CREATE USER 'aurora'@'127.0.0.1' IDENTIFIED BY 'Aurora2025!'; GRANT SELECT,INSERT,UPDATE,DELETE ON biblioteca.* TO 'aurora'@'127.0.0.1'; FLUSH PRIVILEGES;"
 mysql biblioteca -e "INSERT INTO usuarios (email, password, nombre) VALUES ('${FLAG2}@flag.interna', '123456', 'Senal BD interna');"
 
 # ---- 5) Redis vulnerable, tal como lo dejo el tecnico (sin AUTH, 0.0.0.0) -----
-redis-server "$LAB/deploy/redis.conf" --daemonize yes
-sleep 1
+redis-cli -h 127.0.0.1 ping >/dev/null 2>&1 || redis-server "$LAB/deploy/redis.conf" --daemonize yes
+for i in $(seq 1 10); do redis-cli -h 127.0.0.1 ping >/dev/null 2>&1 && break; sleep 2; done
+redis-cli -h 127.0.0.1 ping
 
 # ---- 6) F1 en disco: la lee el payload pickle (eval) --------------------------
 printf '%s\n' "$FLAG1" > /opt/aurora/flag1.txt
@@ -55,5 +59,6 @@ if [ -f "$PIDFILE" ]; then kill "$(cat "$PIDFILE")" 2>/dev/null || true; fi
 cd "$LAB"
 nohup /opt/aurora/venv/bin/python app.py > "$LAB/app.log" 2>&1 &
 echo $! > "$PIDFILE"
-sleep 5
-curl -s -m 5 http://127.0.0.1:5000/api/salud && echo && echo PROV_VULN_OK
+OK=
+for i in $(seq 1 12); do R=$(curl -s -m 3 http://127.0.0.1:5000/api/salud || true); [ -n "$R" ] && OK=1 && echo "$R" && break; sleep 3; done
+[ -n "$OK" ] && echo PROV_VULN_OK || { echo "app no responde: ver $LAB/app.log"; tail -5 "$LAB/app.log" 2>/dev/null || true; exit 1; }
