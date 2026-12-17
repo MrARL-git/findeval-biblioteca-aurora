@@ -29,6 +29,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      HOME: /tmp              # gunicorn control-server escribe en $HOME (evita Permission denied)
       AURORA_SECRET_KEY: ${AURORA_SECRET_KEY}
       AURORA_DB_HOST: db
       AURORA_DB_USER: aurora
@@ -52,7 +53,7 @@ services:
   cron:
     build: .
     restart: unless-stopped
-    command: ["sh","-c","while true; do sleep 1800; python /app/scripts/informe_prestamos.py >> /var/lib/aurora/informes/informe.log 2>&1 || true; done"]
+    command: ["sh","-c","while true; do sleep 1800; HOME=/tmp python /app/scripts/informe_prestamos.py >> /var/lib/aurora/informes/informe.log 2>&1 || true; done"]
     environment:
       AURORA_SECRET_KEY: ${AURORA_SECRET_KEY}
       AURORA_DB_HOST: db

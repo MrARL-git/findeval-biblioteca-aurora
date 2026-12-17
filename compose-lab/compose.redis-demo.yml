@@ -1,0 +1,4 @@
+# SOLO para la demo del requisito 9: publica el Redis para probar el bypass de la cadena DOCKER
+services:
+  redis:
+    ports: ["6379:6379"]
