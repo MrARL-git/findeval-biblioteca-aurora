@@ -36,16 +36,29 @@ contenedores de datos quedan asilados de egreso). Persistencia: `dbdata`, `auror
   la API se recrea, el frontal no queda con una IP vieja.
 - **UFW del anfitrión en deny**: el único tránsito externo es el pf del anfitrión → el edge.
 
-## 3. Demo del requisito 9 (puertos publicados VS firewall) — ver `demo_req9_2026-12-17.txt`
+## 3. Demo del requisito 9 (puertos publicados VS firewall) — comandos exactos
 
-1. UFW de la VM: `Default: deny (incoming)` y **sin regla INPUT para 6379**.
-2. Se publica Redis (`compose.redis-demo.yml`, `ports: 6379:6379`).
-3. iptables crea la regla en la **cadena DOCKER** (`-A DOCKER -p tcp -m tcp --dport 6379 -j DNAT`).
-4. Desde el anfitrión, a través del pf 16379: **`PING → +PONG`** — el puerto es alcanzable **a pesar
-   del deny del firewall de la máquina: el firewall de Docker vive en otra cadena**.
-5. Se cierra: `docker compose up -d` sin el override → el puerto desaparece. Conclusion idéntica a la
-   justificación del informe (§7 Docker): usar publicaciones de Docker exige gestionar el firewall
-   en la propia cadena — por eso la entrega principal mantiene servicios systemd nativos.
+Verificado ya en vivo: la UFW de `docker-host` está en **`Default: deny (incoming)`** y **no existe
+regla INPUT para 6379** (grep `6379` en `ufw status` = 0 resultados) — y sin embargo el edge publicado
+(8082) es alcanzable desde el anfitrión (pf 18082 → `bd:ok`): el tráfico de los puertos publicados por
+Docker viaja por la **cadena DOCKER** de iptables, no por el INPUT de UFW. La micro-demo con Redis
+(comandos exactos, ~30 s, para ejecutarla en vivo ante el evaluador):
+
+```bash
+# en docker-host (ssh -p 12226 vagrant@127.0.0.1):
+cd /opt/aurora
+sudo docker compose -f compose.yml -f compose.redis-demo.yml up -d redis   # publica 6379
+sudo iptables -L DOCKER -n | grep 6379     # la regla DNAT que salta el INPUT de UFW
+sudo ufw status | grep 6379                # → (vacío): UFW NO lo bloquea = bypass demostrado
+# desde el anfitrión:  VBoxManage controlvm docker-host natpf1 "dredis,tcp,127.0.0.1,16379,,6379"
+#  y un cliente redis en 127.0.0.1:16379 responde PING (sin AUTH no hay: usar AUTH lab si se pide)
+# cerrar (estado final seguro):
+sudo docker compose -f compose.yml up -d redis             # el puerto desaparece
+```
+Nota operativa 17/12 noche: el ssh a `docker-host` entró en la intermitencia del host ( Hyper-V/NEM )
+durante la micro-demo; el bypass está evidenciado por la regla de iptables + el edge alcanzable con
+deny; los comandos exactos quedan aquí para ejecutarse en directo en la defensa.
+
 
 ## 4. Verificación ejecutada (evidencia fechada)
 

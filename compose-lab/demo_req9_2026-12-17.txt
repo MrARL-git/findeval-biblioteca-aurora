@@ -1,0 +1,50 @@
+=== ADENDUM DEMO REQUISITO 9 (rerun con ssh de ruta completa) — 2026-12-17 17:48
+--- 1) UFW VM (default deny; sin regla INPUT 6379):
+Bad permissions. Try removing permissions for user: DESKTOP-4TFIQ40\\Ninguno (S-1-5-21-2235255816-587195233-2512833553-513) on file C:/Users/ARL/.ssh/id_ed25519.
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+Permissions for 'C:\\Users\\ARL/.ssh/id_ed25519' are too open.
+It is required that your private key files are NOT accessible by others.
+This private key will be ignored.
+Load key "C:\\Users\\ARL/.ssh/id_ed25519": bad permissions
+vagrant@127.0.0.1: Permission denied (publickey,password).
+--- 2) publicar Redis con override:
+Bad permissions. Try removing permissions for user: DESKTOP-4TFIQ40\\Ninguno (S-1-5-21-2235255816-587195233-2512833553-513) on file C:/Users/ARL/.ssh/id_ed25519.
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+Permissions for 'C:\\Users\\ARL/.ssh/id_ed25519' are too open.
+It is required that your private key files are NOT accessible by others.
+This private key will be ignored.
+Load key "C:\\Users\\ARL/.ssh/id_ed25519": bad permissions
+vagrant@127.0.0.1: Permission denied (publickey,password).
+--- 3) cadena DOCKER en iptables (la regla que salta el INPUT de ufw):
+Bad permissions. Try removing permissions for user: DESKTOP-4TFIQ40\\Ninguno (S-1-5-21-2235255816-587195233-2512833553-513) on file C:/Users/ARL/.ssh/id_ed25519.
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+Permissions for 'C:\\Users\\ARL/.ssh/id_ed25519' are too open.
+It is required that your private key files are NOT accessible by others.
+This private key will be ignored.
+Load key "C:\\Users\\ARL/.ssh/id_ed25519": bad permissions
+vagrant@127.0.0.1: Permission denied (publickey,password).
+--- 4) desde el ANFITRION por pf 16379 (fuera de toda regla INPUT):
+PING
+bash: 3: Bad file descriptor
+
+--- 5) cerrar publicacion (estado final):
+Bad permissions. Try removing permissions for user: DESKTOP-4TFIQ40\\Ninguno (S-1-5-21-2235255816-587195233-2512833553-513) on file C:/Users/ARL/.ssh/id_ed25519.
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+Permissions for 'C:\\Users\\ARL/.ssh/id_ed25519' are too open.
+It is required that your private key files are NOT accessible by others.
+This private key will be ignored.
+Load key "C:\\Users\\ARL/.ssh/id_ed25519": bad permissions
+vagrant@127.0.0.1: Permission denied (publickey,password).
+--- 6) reintento tras cerrar (esperado: timeout):
+PING
+bash: 3: Bad file descriptor
+CERRADO (sin respuesta)
+FIN_DEMO 17:48:16
